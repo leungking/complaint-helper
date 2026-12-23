@@ -15,10 +15,29 @@
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function injectNav() {
     if (document.getElementById('complaint-nav-link')) return;
-    var nav = document.querySelector('.Header-navigation .Dropdown-menu') || document.querySelector('.IndexSidebar .Dropdown-menu') || document.querySelector('.Header-navigation');
+    // Sit in the main header nav next to the existing page links
+    // (社区规则 / 关于…), inheriting their exact markup and style.
+    var anchor = document.querySelector('.Header-navigation a[href$="/p/rules"]') ||
+      document.querySelector('.Header-navigation a[href*="/p/"]');
+    if (anchor) {
+      var item = anchor.closest('li') || anchor;
+      var clone = item.cloneNode(true);
+      var link = clone.tagName === 'A' ? clone : clone.querySelector('a');
+      if (!link) return;
+      link.id = 'complaint-nav-link';
+      link.href = '/complaint';
+      link.removeAttribute('aria-current');
+      var icon = link.querySelector('i, svg');
+      link.textContent = '';
+      if (icon) { icon.className = 'icon fas fa-bullhorn Button-icon'; link.appendChild(icon); }
+      link.appendChild(document.createTextNode('投诉助手'));
+      item.parentNode.insertBefore(clone, item);
+      return;
+    }
+    var nav = document.querySelector('.Header-navigation ul') || document.querySelector('.Header-navigation');
     if (!nav) return;
     var li = document.createElement(nav.tagName === 'UL' ? 'li' : 'span');
-    li.innerHTML = '<a id="complaint-nav-link" href="/complaint" style="font-weight:600;">投诉助手</a>';
+    li.innerHTML = '<a id="complaint-nav-link" href="/complaint">投诉助手</a>';
     nav.appendChild(li);
   }
   function render(container) {
@@ -39,36 +58,79 @@
       '<p style="color:var(--muted-color);">选类型、填几项，自动生成投诉文本。复制后到「@深圳-民意速办」小程序、i深圳或拨打12345提交，政府工单由本人实名提交。</p>' +
       '<div style="background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;display:grid;gap:12px;">' +
       '<label>问题类型<select id="ch-type" class="FormControl">' + opts + '</select></label>' +
-      '<label>楼栋单元<input id="ch-place" class="FormControl" placeholder="x栋x单元"></label>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">' +
+      '<label>楼栋<select id="ch-building" class="FormControl"><option value="">选择楼栋</option></select></label>' +
+      '<label>单元<select id="ch-unit" class="FormControl"><option value="">选择单元</option></select></label>' +
+      '<label>房号（可选）<select id="ch-room" class="FormControl"><option value="">不填房号</option></select></label></div>' +
       '<label>发生日期<input id="ch-date" type="date" class="FormControl" value="' + iso + '"></label>' +
       '<label>简述<textarea id="ch-desc" class="FormControl" rows="4" placeholder="发生了什么、后果、物业答复"></textarea></label>' +
       '<label>生成的投诉文本<textarea id="ch-out" class="FormControl" rows="7" readonly></textarea></label>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;"><button id="ch-copy" class="Button Button--primary">一键复制</button><span id="ch-msg" style="align-self:center;"></span></div>' +
       '</div>' +
       '<div style="margin-top:16px;background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;">' +
-      '<h2 style="font-size:18px;margin-top:0;">提交入口</h2><ol style="line-height:1.9;margin:0;padding-left:20px;">' +
-      '<li>微信搜「民意速办」小程序，或i深圳APP「民生诉求」，选对应事项粘贴文本提交；事发地址填' + esc(address || estate) + '，补充地址填楼栋单元。</li>' +
-      '<li>也可拨打12345政务服务便民热线口述。</li>' +
-      '<li>提交后把工单号填回下面，论坛只汇总同类数量，不公开房号电话。</li></ol>' +
+      '<h2 style="font-size:18px;margin-top:0;">提交入口</h2>' +
+      '<p style="line-height:1.9;margin:0 0 12px;">事发地址填' + esc(address || estate) + '，补充地址填所选楼栋单元。微信小程序无法从网页直达：复制小程序名后打开微信，搜索粘贴即可进入；也可拨打12345口述。</p>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+      '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「@深圳-民意速办」</button>' +
+      '<a class="Button" href="weixin://">打开微信</a>' +
+      '<a class="Button" href="tel:12345">拨打12345</a></div>' +
+      '<p style="color:var(--muted-color);margin:12px 0 0;">提交后把工单号填回下面，论坛只汇总同类数量，不公开房号电话。</p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"><input id="ch-ticket" class="FormControl" style="flex:1;min-width:180px;" placeholder="工单号"><button id="ch-save" class="Button">回填工单号</button></div>' +
       '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p></div>';
     app.appendChild(wrap);
+    function placeText() {
+      var b = document.getElementById('ch-building').value;
+      var u = document.getElementById('ch-unit').value;
+      var r = document.getElementById('ch-room').value;
+      return b + u + (r ? r + '室' : '');
+    }
     function gen() {
       var t = document.getElementById('ch-type').value;
-      var place = document.getElementById('ch-place').value.trim();
+      var place = placeText();
       var date = document.getElementById('ch-date').value;
       var d = date ? date.split('-') : [];
       var dateCn = d.length === 3 ? d[0] + '年' + Number(d[1]) + '月' + Number(d[2]) + '日' : '';
       var desc = document.getElementById('ch-desc').value.trim();
+      var appeal = APPEALS[t].replace('小区全部电梯', estate + '全部电梯');
       var text = '我是' + estate + (place ? place : '') + '业主，反映' + TYPES[t] + '问题。' +
-        (dateCn ? dateCn + '，' : '') + (desc || '（请补充具体情况）') + '。' + APPEALS[t];
+        (dateCn ? dateCn + '，' : '') + (desc || '（请补充具体情况）') + '。' + appeal;
       document.getElementById('ch-out').value = text.replace(/。。/g, '。');
     }
-    ['ch-type', 'ch-place', 'ch-date', 'ch-desc'].forEach(function (id) {
+    ['ch-type', 'ch-date', 'ch-desc'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', gen);
       document.getElementById(id).addEventListener('change', gen);
     });
+    // Cascading building -> unit -> room from the residences data.
+    function fillSelect(id, values, firstLabel) {
+      var sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">' + firstLabel + '</option>' +
+        values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }).join('');
+    }
+    function loadHouses() {
+      var b = document.getElementById('ch-building').value;
+      var u = document.getElementById('ch-unit').value;
+      var q = '/api/hooey/complaints/houses?building=' + encodeURIComponent(b) + '&unit=' + encodeURIComponent(u);
+      fetch(q).then(function (r) { return r.json(); }).then(function (j) {
+        if (!b) fillSelect('ch-building', j.buildings || [], '选择楼栋');
+        if (b && !u) fillSelect('ch-unit', j.units || [], '选择单元');
+        if (b && u) fillSelect('ch-room', j.rooms || [], '不填房号');
+        gen();
+      }).catch(function () { gen(); });
+    }
+    document.getElementById('ch-building').addEventListener('change', function () {
+      fillSelect('ch-unit', [], '选择单元'); fillSelect('ch-room', [], '不填房号'); loadHouses();
+    });
+    document.getElementById('ch-unit').addEventListener('change', function () {
+      fillSelect('ch-room', [], '不填房号'); loadHouses();
+    });
+    document.getElementById('ch-room').addEventListener('change', gen);
+    loadHouses();
     gen();
+    document.getElementById('ch-copy-mini').onclick = function () {
+      function done() { document.getElementById('ch-msg').textContent = '小程序名已复制，打开微信搜索粘贴。'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('@深圳-民意速办').then(done, done);
+      else done();
+    };
     document.getElementById('ch-copy').onclick = function () {
       var out = document.getElementById('ch-out'); out.select();
       function done() { document.getElementById('ch-msg').textContent = '已复制，去民意速办粘贴提交。'; }
