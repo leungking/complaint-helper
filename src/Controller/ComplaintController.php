@@ -13,6 +13,9 @@ class ComplaintController implements RequestHandlerInterface
     public function __construct(private ConnectionInterface $db) {}
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        if ($request->getMethod() === 'GET' && str_ends_with($request->getUri()->getPath(), '/houses')) {
+            return $this->houses($request);
+        }
         if ($request->getMethod() === 'GET') {
             $rows = $this->db->table('hooey_complaint_tickets')->selectRaw('type, COUNT(*) c')->groupBy('type')->get();
             $counts = array_fill_keys(self::TYPES, 0); $total = 0;
@@ -30,5 +33,28 @@ class ComplaintController implements RequestHandlerInterface
         $exists = $this->db->table('hooey_complaint_tickets')->where('user_id', $actor->id)->where('ticket_no', $ticket)->exists();
         if (!$exists) $this->db->table('hooey_complaint_tickets')->insert(['user_id'=>$actor->id,'type'=>$type,'ticket_no'=>$ticket,'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')]);
         return new JsonResponse(['ok' => true, 'duplicate' => $exists]);
+    }
+
+    /** Building/unit/room structure only (no owner data), natural order. */
+    private function houses(ServerRequestInterface $request): ResponseInterface
+    {
+        $q = $request->getQueryParams();
+        $building = trim((string)($q['building'] ?? ''));
+        $unit = trim((string)($q['unit'] ?? ''));
+        $out = ['buildings' => [], 'units' => [], 'rooms' => []];
+        try {
+            if ($building === '') {
+                $out['buildings'] = $this->db->table('hooey_residences')->distinct()->pluck('building')
+                    ->sortBy(fn ($b) => (int)preg_replace('/\D/', '', $b))->values()->all();
+            } elseif ($unit === '') {
+                $order = ['一'=>1,'二'=>2,'三'=>3,'四'=>4,'五'=>5,'六'=>6,'七'=>7,'八'=>8,'九'=>9,'十'=>10];
+                $out['units'] = $this->db->table('hooey_residences')->where('building', $building)->distinct()->pluck('unit')
+                    ->sortBy(fn ($u) => $order[mb_substr($u, 0, 1)] ?? 99)->values()->all();
+            } else {
+                $out['rooms'] = $this->db->table('hooey_residences')->where('building', $building)->where('unit', $unit)
+                    ->orderByRaw('CAST(room_no AS UNSIGNED)')->pluck('room_no')->map(fn ($r) => (string)$r)->all();
+            }
+        } catch (\Throwable $e) { /* residences absent: empty cascade */ }
+        return new JsonResponse($out);
     }
 }
