@@ -1,6 +1,6 @@
 (function () {
   function payload() { try { return JSON.parse(document.getElementById('flarum-json-payload').textContent) || {}; } catch (e) { return {}; } }
-  function attr(n) { var p = payload(); return (p.forum && p.forum.attributes && p.forum.attributes[n]) || ''; }
+  function attr(n) { var p = payload(); var r = (p.resources || [])[0] || {}; return (r.attributes && r.attributes[n]) || ''; }
   function csrf() { var p = payload(); return (p.session || {}).csrfToken || ''; }
   function loggedIn() { var p = payload(); return !!(p.session && p.session.userId); }
   var TYPES = { elevator: '电梯故障', property: '物业服务', renovation: '装修报备', parking: '停车', noise: '噪音', other: '其他' };
@@ -18,8 +18,8 @@
     if (existing && existing.dataset.placed) return;
     // Sit in the main header nav next to the existing page links
     // (社区规则 / 关于…), inheriting their exact markup and style.
-    var anchor = document.querySelector('.Header-navigation a[href$="/p/rules"]') ||
-      document.querySelector('.Header-navigation a[href*="/p/"]');
+    var anchor = document.querySelector('header a[href$="/p/rules"], .Header-navigation a[href$="/p/rules"]') ||
+      document.querySelector('header a[href*="/p/"], .Header-navigation a[href*="/p/"]');
     if (existing && !anchor) return;
     if (existing) existing.closest('li,span').remove();
     if (anchor) {
