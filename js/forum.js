@@ -21,11 +21,11 @@
     li.innerHTML = '<a id="complaint-nav-link" href="/complaint" style="font-weight:600;">投诉助手</a>';
     nav.appendChild(li);
   }
-  function render() {
+  function render(container) {
     injectNav();
-    if (location.pathname !== '/complaint') return;
+    if (!container && location.pathname !== '/complaint') return;
     if (document.getElementById('complaint-helper')) return;
-    var app = document.getElementById('app');
+    var app = container || document.getElementById('app');
     if (!app) return;
     var estate = attr('complaintEstate') || '本小区';
     var address = attr('complaintAddress') || '';
@@ -53,7 +53,6 @@
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"><input id="ch-ticket" class="FormControl" style="flex:1;min-width:180px;" placeholder="工单号"><button id="ch-save" class="Button">回填工单号</button></div>' +
       '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p></div>';
     app.appendChild(wrap);
-    var content = app.querySelector('.App-content'); if (content) content.style.display = 'none';
     function gen() {
       var t = document.getElementById('ch-type').value;
       var place = document.getElementById('ch-place').value.trim();
@@ -92,6 +91,30 @@
         .catch(function () { msg.textContent = '回填失败，请重试。'; });
     };
   }
+  // Client-side route registration (same pattern as residences
+  // /my-houses and mortgage-calc /mortgage): the extend.php
+  // Frontend->route() only registers the server route; without
+  // app.routes[...] the SPA router treats /complaint as unknown
+  // and redirects home.
+  try {
+    var reg = window.flarum && window.flarum.reg;
+    var appMod = reg && reg.get('core', 'forum/app');
+    var compMod = reg && reg.get('core', 'common/Component');
+    var flarumApp = appMod && (appMod.default || appMod);
+    var BaseComponent = compMod && (compMod.default || compMod);
+    if (flarumApp && flarumApp.initializers && BaseComponent) {
+      flarumApp.initializers.add('leungking-complaint-helper', function () {
+        class ComplaintPage extends BaseComponent {
+          view() {
+            return window.m('div', {
+              oncreate: function (vnode) { render(vnode.dom); },
+            });
+          }
+        }
+        flarumApp.routes['hooey.complaint'] = { path: '/complaint', component: ComplaintPage };
+      });
+    }
+  } catch (e) { /* never break boot */ }
   function init() { render(); new MutationObserver(function () { render(); }).observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
