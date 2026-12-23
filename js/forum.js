@@ -14,17 +14,21 @@
   };
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function injectNav() {
-    if (document.getElementById('complaint-nav-link')) return;
+    var existing = document.getElementById('complaint-nav-link');
+    if (existing && existing.dataset.placed) return;
     // Sit in the main header nav next to the existing page links
     // (社区规则 / 关于…), inheriting their exact markup and style.
     var anchor = document.querySelector('.Header-navigation a[href$="/p/rules"]') ||
       document.querySelector('.Header-navigation a[href*="/p/"]');
+    if (existing && !anchor) return;
+    if (existing) existing.closest('li,span').remove();
     if (anchor) {
       var item = anchor.closest('li') || anchor;
       var clone = item.cloneNode(true);
       var link = clone.tagName === 'A' ? clone : clone.querySelector('a');
       if (!link) return;
       link.id = 'complaint-nav-link';
+      link.dataset.placed = '1';
       link.href = '/complaint';
       link.removeAttribute('aria-current');
       var icon = link.querySelector('i, svg');
