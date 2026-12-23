@@ -58,12 +58,25 @@
     wrap.id = 'complaint-helper';
     wrap.style.cssText = 'max-width:760px;margin:24px auto;padding:16px;color:var(--text-color);';
     var opts = Object.keys(TYPES).map(function (k) { return '<option value="' + k + '">' + TYPES[k] + '</option>'; }).join('');
+    if (!document.getElementById('ch-style')) {
+      var st = document.createElement('style'); st.id = 'ch-style';
+      st.textContent =
+        '#complaint-helper label{display:block;font-size:14px;line-height:1.5;min-width:0;}' +
+        '#complaint-helper select,#complaint-helper input,#complaint-helper textarea{box-sizing:border-box;width:100%;max-width:100%;font-size:16px;line-height:1.4;color:var(--text-color);background-color:var(--body-bg);border:1px solid rgba(127,127,127,.45);border-radius:10px;margin-top:6px;}' +
+        '#complaint-helper select{-webkit-appearance:none;appearance:none;min-height:48px;padding:12px 38px 12px 12px;background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'14\' height=\'9\' viewBox=\'0 0 14 9\'%3E%3Cpath d=\'M1 1l6 6 6-6\' fill=\'none\' stroke=\'%23888\' stroke-width=\'2\' stroke-linecap=\'round\'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:14px 9px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;}' +
+        '#complaint-helper input{min-height:48px;padding:12px;}' +
+        '#complaint-helper textarea{padding:12px;resize:vertical;}' +
+        '#complaint-helper select:focus,#complaint-helper input:focus,#complaint-helper textarea:focus{outline:2px solid var(--primary-color,#0f766e);outline-offset:1px;}' +
+        '.ch-house-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;}' +
+        '@media (max-width:480px){.ch-house-grid{gap:8px;}#complaint-helper select{padding:12px 30px 12px 10px;background-position:right 10px center;}}';
+      document.head.appendChild(st);
+    }
     wrap.innerHTML =
       '<h1 style="font-size:24px;margin:8px 0;">投诉助手</h1>' +
       '<p style="color:var(--muted-color);">选类型、填几项，自动生成投诉文本。复制后到「@深圳-民意速办」小程序、i深圳或拨打12345提交，政府工单由本人实名提交。</p>' +
       '<div style="background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;display:grid;gap:12px;">' +
       '<label>问题类型<select id="ch-type" class="FormControl">' + opts + '</select></label>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">' +
+      '<div class="ch-house-grid">' +
       '<label>楼栋<select id="ch-building" class="FormControl"><option value="">选择楼栋</option></select></label>' +
       '<label>单元<select id="ch-unit" class="FormControl"><option value="">选择单元</option></select></label>' +
       '<label>房号（可选）<select id="ch-room" class="FormControl"><option value="">不填房号</option></select></label></div>' +
