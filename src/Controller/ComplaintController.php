@@ -1,0 +1,34 @@
+<?php
+namespace Hooey\ComplaintHelper\Controller;
+use Flarum\Http\RequestUtil;
+use Illuminate\Database\ConnectionInterface;
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+/** Public counts only; ticket numbers and user ids are never returned. */
+class ComplaintController implements RequestHandlerInterface
+{
+    public const TYPES = ['elevator','property','renovation','parking','noise','other'];
+    public function __construct(private ConnectionInterface $db) {}
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        if ($request->getMethod() === 'GET') {
+            $rows = $this->db->table('hooey_complaint_tickets')->selectRaw('type, COUNT(*) c')->groupBy('type')->get();
+            $counts = array_fill_keys(self::TYPES, 0); $total = 0;
+            foreach ($rows as $r) { if (isset($counts[$r->type])) { $counts[$r->type] = (int)$r->c; $total += (int)$r->c; } }
+            return new JsonResponse(['counts' => $counts, 'total' => $total]);
+        }
+        $actor = RequestUtil::getActor($request);
+        if (!$actor || $actor->isGuest()) return new JsonResponse(['error' => 'login_required'], 401);
+        $in = $request->getParsedBody() ?: [];
+        $type = in_array($in['type'] ?? '', self::TYPES, true) ? $in['type'] : 'other';
+        $ticket = trim((string)($in['ticket_no'] ?? ''));
+        if ($ticket === '' || mb_strlen($ticket) > 64 || preg_match('/\s/u', $ticket)) return new JsonResponse(['error' => 'ticket_invalid'], 422);
+        $recent = $this->db->table('hooey_complaint_tickets')->where('user_id', $actor->id)->where('created_at', '>', date('Y-m-d H:i:s', time()-3600))->count();
+        if ($recent >= 10) return new JsonResponse(['error' => 'rate_limited'], 429);
+        $exists = $this->db->table('hooey_complaint_tickets')->where('user_id', $actor->id)->where('ticket_no', $ticket)->exists();
+        if (!$exists) $this->db->table('hooey_complaint_tickets')->insert(['user_id'=>$actor->id,'type'=>$type,'ticket_no'=>$ticket,'created_at'=>date('Y-m-d H:i:s'),'updated_at'=>date('Y-m-d H:i:s')]);
+        return new JsonResponse(['ok' => true, 'duplicate' => $exists]);
+    }
+}
