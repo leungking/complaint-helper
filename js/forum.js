@@ -48,7 +48,8 @@
     if (!app) return;
     var estate = attr('complaintEstate') || '本小区';
     var address = attr('complaintAddress') || '';
-    var today = new Date(); var iso = today.toISOString().slice(0, 10);
+    var today = new Date();
+    var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
     var wrap = document.createElement('div');
     wrap.id = 'complaint-helper';
     wrap.style.cssText = 'max-width:760px;margin:24px auto;padding:16px;color:var(--text-color);';
