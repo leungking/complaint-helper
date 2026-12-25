@@ -177,7 +177,15 @@
       if (!loggedIn()) { msg.textContent = '回填工单号需先登录论坛。'; return; }
       fetch('/api/hooey/complaints/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ type: document.getElementById('ch-type').value, ticket_no: document.getElementById('ch-ticket').value.trim() }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) { msg.textContent = res.ok ? (res.j.duplicate ? '这个工单号已回填过。' : '已回填，谢谢。') : '回填失败，请检查工单号。'; counts(); })
+        .then(function (res) {
+          if (res.ok) msg.textContent = res.j.duplicate ? '这个工单号已回填过。' : '已回填，谢谢。';
+          else if (res.j.error === 'resident_required') msg.textContent = '回填工单号需先完成房屋认证。';
+          else if (res.j.error === 'login_required') msg.textContent = '请先登录再回填工单号。';
+          else if (res.j.error === 'ticket_taken') msg.textContent = '这个工单号已被回填过。';
+          else if (res.j.error === 'rate_limited') msg.textContent = '回填太频繁，请稍后再试。';
+          else msg.textContent = '回填失败，请检查工单号。';
+          counts();
+        })
         .catch(function () { msg.textContent = '回填失败，请重试。'; });
     };
   }
