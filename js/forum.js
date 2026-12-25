@@ -52,6 +52,10 @@
     if (!app) return;
     var estate = attr('complaintEstate') || '本小区';
     var address = attr('complaintAddress') || '';
+    var mini = attr('complaintMiniProgram') || '@深圳-民意速办';
+    var phone = attr('complaintPhone') || '12345';
+    var ticketOn = String(attr('complaintTicketEnabled')) !== '0';
+    var countsOn = String(attr('complaintCountsPublic')) !== '0';
     var today = new Date();
     var iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
     var wrap = document.createElement('div');
@@ -67,13 +71,16 @@
         '#complaint-helper input{min-height:48px;padding:12px;}' +
         '#complaint-helper textarea{padding:12px;resize:vertical;}' +
         '#complaint-helper select:focus,#complaint-helper input:focus,#complaint-helper textarea:focus{outline:2px solid var(--primary-color,#0f766e);outline-offset:1px;}' +
+        '.ch-ticket-row{display:flex;gap:10px;margin-top:12px;align-items:stretch;}' +
+        '.ch-ticket-row input{flex:1;min-width:0;margin-top:0;height:48px;}' +
+        '.ch-ticket-row button{flex:0 0 auto;height:48px;padding:0 20px;border-radius:10px;white-space:nowrap;}' +
         '.ch-house-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;}' +
         '@media (max-width:480px){.ch-house-grid{gap:8px;}#complaint-helper select{padding:12px 30px 12px 10px;background-position:right 10px center;}}';
       document.head.appendChild(st);
     }
     wrap.innerHTML =
       '<h1 style="font-size:24px;margin:8px 0;">投诉助手</h1>' +
-      '<p style="color:var(--muted-color);">选类型、填几项，自动生成投诉文本。复制后到「@深圳-民意速办」小程序、i深圳或拨打12345提交，政府工单由本人实名提交。</p>' +
+      '<p style="color:var(--muted-color);">选类型、填几项，自动生成投诉文本。复制后到「' + esc(mini) + '」小程序、i深圳或拨打' + esc(phone) + '提交，政府工单由本人实名提交。</p>' +
       '<div style="background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;display:grid;gap:12px;">' +
       '<label>问题类型<select id="ch-type" class="FormControl">' + opts + '</select></label>' +
       '<div class="ch-house-grid">' +
@@ -87,14 +94,16 @@
       '</div>' +
       '<div style="margin-top:16px;background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;">' +
       '<h2 style="font-size:18px;margin-top:0;">提交入口</h2>' +
-      '<p style="line-height:1.9;margin:0 0 12px;">事发地址填' + esc(address || estate) + '，补充地址填所选楼栋单元。微信小程序无法从网页直达：复制小程序名后打开微信，搜索粘贴即可进入；也可拨打12345口述。</p>' +
+      '<p style="line-height:1.9;margin:0 0 12px;">事发地址填' + esc(address || estate) + '，补充地址填所选楼栋单元。微信小程序无法从网页直达：复制小程序名后打开微信，搜索粘贴即可进入；也可拨打' + esc(phone) + '口述。</p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-      '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「@深圳-民意速办」</button>' +
+      '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「' + esc(mini) + '」</button>' +
       '<a class="Button" href="weixin://">打开微信</a>' +
-      '<a class="Button" href="tel:12345">拨打12345</a></div>' +
-      '<p style="color:var(--muted-color);margin:12px 0 0;">提交后把工单号填回下面，论坛只汇总同类数量，不公开房号电话。</p>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"><input id="ch-ticket" class="FormControl" style="flex:1;min-width:180px;" placeholder="工单号"><button id="ch-save" class="Button">回填工单号</button></div>' +
-      '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p></div>';
+      '<a class="Button" href="tel:' + esc(phone) + '">拨打' + esc(phone) + '</a></div>' +
+      (ticketOn
+        ? '<p style="color:var(--muted-color);margin:12px 0 0;">提交后把工单号填回下面，论坛只汇总同类数量，不公开房号电话。</p>' +
+          '<div class="ch-ticket-row"><input id="ch-ticket" class="FormControl" placeholder="工单号"><button id="ch-save" class="Button Button--primary">回填工单号</button></div>'
+        : '') +
+      (countsOn ? '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p>' : '') + '</div>';
     app.appendChild(wrap);
     function placeText() {
       var b = document.getElementById('ch-building').value;
@@ -146,7 +155,7 @@
     gen();
     document.getElementById('ch-copy-mini').onclick = function () {
       function done() { document.getElementById('ch-msg').textContent = '小程序名已复制，打开微信搜索粘贴。'; }
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('@深圳-民意速办').then(done, done);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(mini).then(done, done);
       else done();
     };
     document.getElementById('ch-copy').onclick = function () {
@@ -156,13 +165,14 @@
       else { document.execCommand('copy'); done(); }
     };
     function counts() {
+      if (!countsOn) return;
       fetch('/api/hooey/complaints/counts').then(function (r) { return r.json(); }).then(function (j) {
         var parts = Object.keys(TYPES).filter(function (k) { return j.counts && j.counts[k]; }).map(function (k) { return TYPES[k] + ' ' + j.counts[k] + '单'; });
         document.getElementById('ch-counts').textContent = j.total ? ('已回填工单共' + j.total + '单：' + parts.join('、')) : '暂无回填工单。';
       }).catch(function () {});
     }
     counts();
-    document.getElementById('ch-save').onclick = function () {
+    if (ticketOn) document.getElementById('ch-save').onclick = function () {
       var msg = document.getElementById('ch-msg');
       if (!loggedIn()) { msg.textContent = '回填工单号需先登录论坛。'; return; }
       fetch('/api/hooey/complaints/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf() }, body: JSON.stringify({ type: document.getElementById('ch-type').value, ticket_no: document.getElementById('ch-ticket').value.trim() }) })

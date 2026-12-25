@@ -12,3 +12,7 @@ Site settings (database): `leungking-complaint-helper.estate`,
 
 Upgrade: back up, `composer update flarum/core -W`, migrate, cache:clear,
 check /complaint renders and copy works.
+
+## 后台配置（1.2.0）
+
+后台 → 扩展 → 投诉助手可配置：小区名、事发地址、小程序名、投诉电话、工单号回填开关、公开工单计数开关。

@@ -1,6 +1,7 @@
 <?php
 namespace Hooey\ComplaintHelper\Controller;
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use Illuminate\Database\ConnectionInterface;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -10,18 +11,26 @@ use Psr\Http\Server\RequestHandlerInterface;
 class ComplaintController implements RequestHandlerInterface
 {
     public const TYPES = ['elevator','property','renovation','parking','noise','other'];
-    public function __construct(private ConnectionInterface $db) {}
+    public function __construct(private ConnectionInterface $db, private SettingsRepositoryInterface $settings) {}
+    private function on(string $key): bool
+    {
+        return (string) $this->settings->get('leungking-complaint-helper.'.$key, '1') !== '0';
+    }
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         if ($request->getMethod() === 'GET' && str_ends_with($request->getUri()->getPath(), '/houses')) {
             return $this->houses($request);
         }
         if ($request->getMethod() === 'GET') {
+            if (!$this->on('counts_public')) {
+                return new JsonResponse(['counts' => array_fill_keys(self::TYPES, 0), 'total' => 0]);
+            }
             $rows = $this->db->table('hooey_complaint_tickets')->selectRaw('type, COUNT(*) c')->groupBy('type')->get();
             $counts = array_fill_keys(self::TYPES, 0); $total = 0;
             foreach ($rows as $r) { if (isset($counts[$r->type])) { $counts[$r->type] = (int)$r->c; $total += (int)$r->c; } }
             return new JsonResponse(['counts' => $counts, 'total' => $total]);
         }
+        if (!$this->on('ticket_enabled')) return new JsonResponse(['error' => 'ticket_disabled'], 403);
         $actor = RequestUtil::getActor($request);
         if (!$actor || $actor->isGuest()) return new JsonResponse(['error' => 'login_required'], 401);
         $in = $request->getParsedBody() ?: [];
