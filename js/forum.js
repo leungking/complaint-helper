@@ -98,7 +98,7 @@
       '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「' + esc(mini) + '」</button>' +
       '<a class="Button" href="weixin://">打开微信</a>' +
       '<a class="Button" href="tel:' + esc(phone) + '">拨打' + esc(phone) + '</a></div>' +
-      (ticketOn
+      (ticketOn ?
           '<div class="ch-ticket-row"><input id="ch-ticket" class="FormControl" placeholder="工单号"><button id="ch-save" class="Button Button--primary">回填工单号</button></div>'
         : '') +
       (countsOn ? '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p>' : '') + '</div>';
