@@ -168,7 +168,9 @@
       if (!countsOn) return;
       fetch('/api/hooey/complaints/counts').then(function (r) { return r.json(); }).then(function (j) {
         var parts = Object.keys(TYPES).filter(function (k) { return j.counts && j.counts[k]; }).map(function (k) { return TYPES[k] + ' ' + j.counts[k] + '单'; });
-        document.getElementById('ch-counts').textContent = j.total ? ('已回填工单共' + j.total + '单：' + parts.join('、')) : '暂无回填工单。';
+        var countsEl = document.getElementById('ch-counts');
+        countsEl.textContent = j.total ? ('已回填工单共' + j.total + '单：' + parts.join('、')) : '';
+        countsEl.style.display = j.total ? '' : 'none';
       }).catch(function () {});
     }
     counts();
