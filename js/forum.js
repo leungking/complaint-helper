@@ -80,7 +80,6 @@
     }
     wrap.innerHTML =
       '<h1 style="font-size:24px;margin:8px 0;">投诉助手</h1>' +
-      '<p style="color:var(--muted-color);">选类型、填几项，自动生成投诉文本。复制后到「' + esc(mini) + '」小程序、i深圳或拨打' + esc(phone) + '提交，政府工单由本人实名提交。</p>' +
       '<div style="background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;display:grid;gap:12px;">' +
       '<label>问题类型<select id="ch-type" class="FormControl">' + opts + '</select></label>' +
       '<div class="ch-house-grid">' +
@@ -94,13 +93,12 @@
       '</div>' +
       '<div style="margin-top:16px;background:var(--control-bg);border:1px solid rgba(127,127,127,.3);border-radius:12px;padding:16px;">' +
       '<h2 style="font-size:18px;margin-top:0;">提交入口</h2>' +
-      '<p style="line-height:1.9;margin:0 0 12px;">事发地址填' + esc(address || estate) + '，补充地址填所选楼栋单元。微信小程序无法从网页直达：复制小程序名后打开微信，搜索粘贴即可进入；也可拨打' + esc(phone) + '口述。</p>' +
+      '<p style="line-height:1.9;margin:0 0 12px;">事发地址：' + esc(address || estate) + '，补充地址填楼栋单元。</p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
       '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「' + esc(mini) + '」</button>' +
       '<a class="Button" href="weixin://">打开微信</a>' +
       '<a class="Button" href="tel:' + esc(phone) + '">拨打' + esc(phone) + '</a></div>' +
       (ticketOn
-        ? '<p style="color:var(--muted-color);margin:12px 0 0;">提交后把工单号填回下面，论坛只汇总同类数量，不公开房号电话。</p>' +
           '<div class="ch-ticket-row"><input id="ch-ticket" class="FormControl" placeholder="工单号"><button id="ch-save" class="Button Button--primary">回填工单号</button></div>'
         : '') +
       (countsOn ? '<p id="ch-counts" style="color:var(--muted-color);margin-bottom:0;"></p>' : '') + '</div>';
