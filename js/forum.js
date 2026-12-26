@@ -95,7 +95,7 @@
       '<h2 style="font-size:18px;margin-top:0;">提交入口</h2>' +
       '<p style="line-height:1.9;margin:0 0 12px;">事发地址：' + esc(address || estate) + '，补充地址填楼栋单元。</p>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
-      '<button id="ch-copy-mini" class="Button Button--primary">复制小程序名「' + esc(mini) + '」并打开微信</button>' +
+      '<button id="ch-copy-mini" class="Button Button--primary">复制「' + esc(mini) + '」并打开微信</button>' +
       '<a class="Button" href="tel:' + esc(phone) + '">拨打' + esc(phone) + '</a></div>' +
       (ticketOn ?
           '<div class="ch-ticket-row"><input id="ch-ticket" class="FormControl" placeholder="工单号"><button id="ch-save" class="Button Button--primary">回填工单号</button></div>'
